@@ -20,44 +20,39 @@ func (cfg *Config) SetUser(username string) error {
 	return write(*cfg)
 }
 
-func Read() *Config {
+func Read() (Config, error) {
 	configPath, err := getConfigPath()
 	if err != nil {
-		fmt.Println("error loading config", err)
-		return nil
+		return Config{}, err
 	}
 	data, err := os.ReadFile(configPath)
 	if err != nil {
-		fmt.Println("error reading file", err)
-		return nil
+		return Config{}, err
 	}
 
 	var config Config
 	if err := json.Unmarshal(data, &config); err != nil {
 		fmt.Println("error parsing JSON", err)
-		return nil
+		return Config{}, err
 	}
 
-	return &config
+	return config, nil
 }
 
 func write(cfg Config) error {
 	configPath, err := getConfigPath()
 
 	if err != nil {
-		fmt.Println(err)
 		return err
 	}
 
 	content, err := json.Marshal(cfg)
 	if err != nil {
-		fmt.Println("error parsing config", err)
 		return err
 	}
 
 	err = os.WriteFile(configPath, content, 0644)
 	if err != nil {
-		fmt.Println("error writing file", err)
 		return err
 	}
 
