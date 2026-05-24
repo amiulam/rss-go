@@ -87,7 +87,7 @@ func handlerReset(s *state, cmd command) error {
 	return nil
 }
 
-func handleUsers(s *state, cmd command) error {
+func handlerUsers(s *state, cmd command) error {
 	users, err := s.db.GetUsers(context.Background())
 	if err != nil {
 		return fmt.Errorf("couldn't get users: %w", err)
