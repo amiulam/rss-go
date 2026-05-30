@@ -11,18 +11,12 @@ import (
 	"github.com/google/uuid"
 )
 
-func handlerAddFeed(s *state, cmd command) error {
+func handlerAddFeed(s *state, cmd command, user database.User) error {
 	if len(cmd.Args) != 2 {
 		return fmt.Errorf("usage: %s <name> <url>", cmd.Name)
 	}
 
-	if s.config.CurrentUserName == "" {
-		return fmt.Errorf("no current user set")
-	}
-
-	currentUser := s.config.CurrentUserName
-
-	user, err := s.db.GetUser(context.Background(), currentUser)
+	user, err := s.db.GetUser(context.Background(), user.Name)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return fmt.Errorf("user not found: %w", err)
@@ -34,7 +28,7 @@ func handlerAddFeed(s *state, cmd command) error {
 	name := cmd.Args[0]
 	url := cmd.Args[1]
 
-	payload := database.CreateFeedParams{
+	feedPayload := database.CreateFeedParams{
 		ID:        uuid.New(),
 		CreatedAt: sql.NullTime{Time: time.Now(), Valid: true},
 		UpdatedAt: sql.NullTime{Time: time.Now(), Valid: true},
@@ -43,9 +37,22 @@ func handlerAddFeed(s *state, cmd command) error {
 		UserID:    user.ID,
 	}
 
-	_, err = s.db.CreateFeed(context.Background(), payload)
+	feed, err := s.db.CreateFeed(context.Background(), feedPayload)
 	if err != nil {
 		return fmt.Errorf("couldn't create a feed: %w", err)
+	}
+
+	feedFollowPayload := database.CreateFeedFollowParams{
+		ID:        uuid.New(),
+		UserID:    user.ID,
+		FeedID:    feed.ID,
+		CreatedAt: sql.NullTime{Time: time.Now(), Valid: true},
+		UpdatedAt: sql.NullTime{Time: time.Now(), Valid: true},
+	}
+
+	_, err = s.db.CreateFeedFollow(context.Background(), feedFollowPayload)
+	if err != nil {
+		return fmt.Errorf("couldn't create a feed follow: %w", err)
 	}
 
 	return nil
@@ -54,11 +61,11 @@ func handlerAddFeed(s *state, cmd command) error {
 func handlerFeeds(s *state, cmd command) error {
 	feeds, err := s.db.GetFeeds(context.Background())
 	if err != nil {
-		return fmt.Errorf("couldn't get users: %w", err)
+		return fmt.Errorf("couldn't get feeds: %w", err)
 	}
 
 	if len(feeds) == 0 {
-		fmt.Println("users is empty")
+		fmt.Println("feeds is empty")
 		return nil
 	}
 
